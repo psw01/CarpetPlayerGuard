@@ -11,9 +11,7 @@
 	"contributors": [
 		"tiehu (original author)"
 	],
-	"contact": {
-		"sources": "https://github.com/NTU-Minecraft-Club/carpet-bot-limit"
-	},
+	"contact": {},
 	"license": "MIT",
 	"icon": "assets/carpetplayerguard/icon.png",
 	"environment": "server",
@@ -25,9 +23,6 @@
 	"mixins": [
 		"carpetplayerguard.mixins.json"
 	],
-	"breaks": {
-		"carpetbotlimit": "*"
-	},
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.4",

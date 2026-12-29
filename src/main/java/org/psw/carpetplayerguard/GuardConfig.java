@@ -53,15 +53,6 @@ public final class GuardConfig {
     }
 
     public static synchronized void load() {
-        Path old = FILE.resolveSibling("carpetbotlimit.properties");
-        if (!Files.exists(FILE) && Files.exists(old)) {
-            try {
-                Files.copy(old, FILE);
-                LOGGER.info("Copied settings from {} to {}", old.getFileName(), FILE.getFileName());
-            } catch (IOException e) {
-                LOGGER.error("Failed to copy old config {}", old, e);
-            }
-        }
         if (!Files.exists(FILE)) {
             writeDefault();
         }

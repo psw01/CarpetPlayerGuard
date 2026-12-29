@@ -42,8 +42,6 @@ Operators are not restricted by any of this.
 
 `config/carpetplayerguard.properties` is created on first start. After editing, an OP runs `/carpetplayerguard reload`, which also refreshes tab completion for everyone online. Rule changes are picked up automatically too. `aliases` is the exception and needs a restart.
 
-**Upgrading from CarpetBotLimit?** Remove the old jar. `carpetbotlimit.properties` is copied to the new name on first start. Missing keys use the defaults below, so subcommands such as `shadow`, `drop` and `mount` become blocked. Copy in the keys you want to change.
-
 ```properties
 max-bots-per-player=3
 
