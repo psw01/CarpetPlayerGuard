@@ -1,33 +1,112 @@
-# CarpetBotLimit
+# CarpetBotLimit (PSW edition)
 
-A very simple server-side Fabric mod that limits what non-OP players can do with Carpet's `/player` command.
+A vibe coded leash for Carpet's `/player` command.
 
-## What it does (For non-OP players)
+> **CLANKER NOTICE:** this mod was vibe coded. PSW asked, an AI (Claude) typed. It has not been audited by anyone with a serious face. Read the code before trusting it with anything you love.
 
-* **Spawn**: You can only spawn bots named `1_<your_name>`, `2_<your_name>`, ... up to the configured limit.
-* **Shadow**: You can only target yourself.
-* **Control**: You can only control yourself or your own bots.
+This is for servers you run with friends who **cannot** listen to rules and try to break things for fun. It is **not** a serious permission system and is not meant for production servers.
 
-If `<your_name>` is longer than 13 characters, it is cut to its first 13 characters so that every bot name (up to `99_`) fits Minecraft's 16-character limit. For example, `abcdefghijklmnop` gets bots named `1_abcdefghijklm`, `2_abcdefghijklm`, ...
+Reference project: [NTU-Minecraft-Club/carpet-bot-limit](https://github.com/NTU-Minecraft-Club/carpet-bot-limit), originally by tiehu. This edition is built on it.
 
-The checks hook Carpet's `/player` command directly, so they also apply to `/carpet:player`, aliases or redirects added by other mods, and `/execute ... run player ...`.
+## What non-OP players can do
+
+Operators are not restricted by any of this.
+
+* Spawn only their own bots: `1_<name>`, `2_<name>`, ... up to the limit. Names over 13 characters are cut to 13.
+* Control only themselves and their own bots.
+* Run only the subcommands the config allows.
+* Type only as much as the config allows: `spawn` yes, `spawn at 0 ~ 0` no.
+* Spawn and kill only near the bot, in the same world, and not faster than the cooldown.
+
+## Changes from the reference project
+
+* Whitelist/blacklist for top-level subcommands.
+* Per-subcommand length limit.
+* Range and same-world check, measured from your body, not from where the command claims to be.
+* Spawn/kill cooldown per bot.
+* Tab completion can show only allowed subcommands, hide `/player` completely, or show everything.
+* Funnier rejection messages.
+* Minecraft 26.4: permission check uses `Permissions.COMMANDS_GAMEMASTER`, argument reading uses Minecraft's `StringArgument`.
 
 ## Configuration
 
-`config/carpetbotlimit.properties` is created on first start:
+`config/carpetbotlimit.properties` is created on first start. Edits apply without a restart, except `suggestions`, where players need to rejoin.
+
+**Upgrading from 1.x?** Your old file is kept and the new rules use the defaults below, so subcommands such as `shadow`, `drop` and `mount` become blocked. Copy in the keys you want to change.
 
 ```properties
-# How many fake players each non-OP player may spawn, 0-99.
 max-bots-per-player=3
+
+# whitelist = only the listed subcommands work. blacklist = the listed ones do not. off = no filtering.
+command-mode=whitelist
+# Top-level /player subcommands, comma separated, not case sensitive.
+commands=spawn,kill,stop,move,look,turn,jump,attack,use,sneak,unsneak,sprint,unsprint,dismount
+
+# Longest command allowed, counted in sections starting at the subcommand.
+# "spawn" = 1, "move forward" = 2, "attack interval 20" = 3. "spawn at 0 ~ 0" = 3 (coordinates are 1 section).
+max-sections-default=1
+max-sections.spawn=1
+max-sections.move=2
+max-sections.look=2
+max-sections.turn=2
+max-sections.jump=3
+max-sections.attack=3
+max-sections.use=3
+max-sections.hotbar=2
+max-sections.drop=2
+max-sections.dropStack=2
+
+# Which subcommands require you to be near the bot (for spawn: near the spawn point).
+# * = all of them, empty = none.
+range-commands=spawn,kill
+# Radius in blocks. 0 = no distance limit.
+range-radius=16
+# true = you must also be in the same world (dimension) as the bot.
+range-same-world=true
+
+# Seconds before the same bot can be spawned or killed again. 0 = off.
+spawn-kill-cooldown-seconds=3
+
+# Tab completion: allowed = only subcommands you may run, hidden = no /player at all, all = everything.
+# This is cosmetic. Allowed commands still work when typed by hand.
+# Players must rejoin to see a change here.
+suggestions=allowed
 ```
 
-Changes are picked up automatically, no restart needed. `0` means non-OP players cannot spawn fake players at all. Players can still control and kill their own bots numbered above the limit (for example, bots left over after the limit was lowered).
+A section is one part of the command starting at the subcommand. `attack interval 20` is 3 sections. Carpet's `sneak` is already continuous, so it needs only 1.
 
-## Requirements
+## Things your friends will try
 
-* Minecraft 26.4
-* **Server-side only**
-* Requires **Carpet Mod** 26.4 or later
+| Attempt | Result |
+| --- | --- |
+| `spawn at 0 ~ 0` | Blocked by the length limit, and by range if you raise the limit |
+| `/execute positioned ... run player ...` (if they somehow have `/execute`) | Range is measured from their body |
+| `/carpet:player`, aliases, odd spacing | Same checks: they hook Carpet's own permission methods |
+| Spawn/kill spam to flick a contraption | Cooldown |
+| `shadow` to leave an AFK copy behind | Not in the default whitelist |
+
+## Things this does NOT stop
+
+* A bot left running `attack continuous` or `use continuous` keeps going after its owner walks away or logs off.
+* A spawn/kill contraption still works, just slowly.
+* `stop`, `move`, `attack` and friends work from any distance unless you add them to `range-commands`.
+* A bot that wandered far away has to be visited before `kill` works (or ask an OP).
+* Players whose names share the first 13 characters share bot names.
+* Command blocks, functions and the console are not restricted.
+* Anything outside `/player`, including other mods' own bot commands.
+
+## Side note: LuckPerms
+
+If `/player` is broken for you and LuckPerms is installed, suspect that first: LuckPerms currently breaks Carpet's `/player`. It is not this mod being funny. Remove LuckPerms and test again before blaming anyone.
+
+Related reports: [LuckPerms #3566](https://github.com/LuckPerms/LuckPerms/issues/3566) (old versions), and on 26.4 [Carpet #2240](https://github.com/gnembon/fabric-carpet/issues/2240), where Carpet breaks LuckPerms-gated commands for non-OPs.
+
+## Requirements and build
+
+* Minecraft 26.4, server side only
+* Carpet 26.4 or later
+* Build with JDK 25: `./gradlew build`
 
 ## License
+
 [MIT](LICENSE)

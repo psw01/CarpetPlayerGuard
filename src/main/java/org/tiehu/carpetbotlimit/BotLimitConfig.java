@@ -28,6 +28,7 @@ public final class BotLimitConfig {
 
     private static int maxBotsPerPlayer = DEFAULT_MAX_BOTS;
     private static FileTime loadedAt = null;
+    private static CommandRules rules = CommandRules.from(new Properties(), LOGGER::warn);
 
     private BotLimitConfig() {
     }
@@ -36,6 +37,12 @@ public final class BotLimitConfig {
     public static synchronized int maxBotsPerPlayer() {
         reloadIfChanged();
         return maxBotsPerPlayer;
+    }
+
+    /** The command, range, cooldown and suggestion rules for non-OP players. */
+    public static synchronized CommandRules rules() {
+        reloadIfChanged();
+        return rules;
     }
 
     public static synchronized void load() {
@@ -64,6 +71,8 @@ public final class BotLimitConfig {
             return;
         }
 
+        rules = CommandRules.from(props, message -> LOGGER.warn("{}: {}", FILE.getFileName(), message));
+
         String raw = props.getProperty(KEY_MAX_BOTS, String.valueOf(DEFAULT_MAX_BOTS)).trim();
         int value;
         try {
@@ -89,8 +98,9 @@ public final class BotLimitConfig {
                 # Player names longer than %d characters are cut to %d characters before the prefix is added.
                 # 0 means non-OP players cannot spawn fake players at all.
                 %s=%d
+
                 """.formatted(BotNames.MAX_BOT_NUMBER, BotNames.MAX_BASE_LENGTH, BotNames.MAX_BASE_LENGTH,
-                KEY_MAX_BOTS, DEFAULT_MAX_BOTS);
+                KEY_MAX_BOTS, DEFAULT_MAX_BOTS) + CommandRules.DEFAULTS;
         try {
             Files.createDirectories(FILE.getParent());
             Files.writeString(FILE, content, StandardCharsets.UTF_8);

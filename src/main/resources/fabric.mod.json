@@ -3,12 +3,16 @@
 	"id": "carpetbotlimit",
 	"version": "${version}",
 	"name": "CarpetBotLimit",
-	"description": "Limits non-OP players to a configurable number of Carpet fake players named 1_<playerName>, 2_<playerName>, ...",
+	"description": "Vibe coded leash for Carpet's /player, for friend servers where nobody reads the rules. CLANKER NOTICE: an AI (Claude) helped write this. Not for serious production servers.",
 	"authors": [
-		"tiehu"
+		"PSW",
+		"Claude (Anthropic)"
+	],
+	"contributors": [
+		"tiehu (original author)"
 	],
 	"contact": {
-		"sources": "https://github.com/tiehu/carpet-bot-limit"
+		"sources": "https://github.com/NTU-Minecraft-Club/carpet-bot-limit"
 	},
 	"license": "MIT",
 	"icon": "assets/carpetbotlimit/icon.png",
