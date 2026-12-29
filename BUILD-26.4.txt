@@ -1,0 +1,17 @@
+Minecraft 26.4 build target
+
+Requirements:
+- JDK 25
+- Internet access for Gradle dependency resolution
+
+Build:
+  ./gradlew build
+
+The remapped Fabric mod jar is written to:
+  build/libs/carpetbotlimit-1.1.0.jar
+
+Dependencies configured in gradle.properties:
+- Minecraft 26.4
+- Fabric Loader 0.20.1
+- Fabric API 0.169.3+26.4
+- Carpet 26.4.1

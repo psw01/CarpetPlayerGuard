@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "carpetbotlimit",
+	"version": "${version}",
+	"name": "CarpetBotLimit",
+	"description": "Limits non-OP players to a configurable number of Carpet fake players named 1_<playerName>, 2_<playerName>, ...",
+	"authors": [
+		"tiehu"
+	],
+	"contact": {
+		"sources": "https://github.com/tiehu/carpet-bot-limit"
+	},
+	"license": "MIT",
+	"icon": "assets/carpetbotlimit/icon.png",
+	"environment": "server",
+	"entrypoints": {
+		"main": [
+			"org.tiehu.carpetbotlimit.CarpetBotLimit"
+		]
+	},
+	"mixins": [
+		"carpetbotlimit.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"java": ">=25",
+		"carpet": ">=26.4"
+	}
+}
