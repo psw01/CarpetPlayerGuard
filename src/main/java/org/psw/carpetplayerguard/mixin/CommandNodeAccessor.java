@@ -1,4 +1,4 @@
-package org.tiehu.carpetbotlimit.mixin;
+package org.psw.carpetplayerguard.mixin;
 
 import com.mojang.brigadier.tree.CommandNode;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,5 +11,5 @@ import java.util.function.Predicate;
 public interface CommandNodeAccessor<S> {
     @Mutable
     @Accessor("requirement")
-    void carpetbotlimit$setRequirement(Predicate<S> requirement);
+    void carpetplayerguard$setRequirement(Predicate<S> requirement);
 }

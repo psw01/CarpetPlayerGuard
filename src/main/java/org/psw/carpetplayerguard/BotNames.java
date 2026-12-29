@@ -1,4 +1,4 @@
-package org.tiehu.carpetbotlimit;
+package org.psw.carpetplayerguard;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;

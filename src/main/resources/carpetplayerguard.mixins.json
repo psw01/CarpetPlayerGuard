@@ -1,12 +1,12 @@
 {
 	"required": true,
-	"package": "org.tiehu.carpetbotlimit.mixin",
+	"package": "org.psw.carpetplayerguard.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
-		"CommandBoxMixin",
 		"CommandNodeAccessor",
 		"PlayerCommandMixin",
-		"PlayerCommandTreeMixin"
+		"PlayerCommandTreeMixin",
+		"SuggestionFilterMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

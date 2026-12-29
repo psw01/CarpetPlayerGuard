@@ -1,4 +1,4 @@
-package org.tiehu.carpetbotlimit;
+package org.psw.carpetplayerguard;
 
 import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
@@ -13,24 +13,24 @@ import java.nio.file.attribute.FileTime;
 import java.util.Properties;
 
 /**
- * Settings read from {@code config/carpetbotlimit.properties}.
+ * Settings read from {@code config/carpetplayerguard.properties}.
  * <p>
  * The file is re-read automatically whenever its modification time changes,
  * so edits take effect without restarting the server.
  */
-public final class BotLimitConfig {
-    private static final Logger LOGGER = LoggerFactory.getLogger("CarpetBotLimit");
+public final class GuardConfig {
+    private static final Logger LOGGER = LoggerFactory.getLogger("CarpetPlayerGuard");
 
     public static final String KEY_MAX_BOTS = "max-bots-per-player";
     public static final int DEFAULT_MAX_BOTS = 3;
 
-    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("carpetbotlimit.properties");
+    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("carpetplayerguard.properties");
 
     private static int maxBotsPerPlayer = DEFAULT_MAX_BOTS;
     private static FileTime loadedAt = null;
     private static CommandRules rules = CommandRules.from(new Properties(), LOGGER::warn);
 
-    private BotLimitConfig() {
+    private GuardConfig() {
     }
 
     /** Highest bot number a non-OP player may spawn (0 = cannot spawn any). */
@@ -45,7 +45,23 @@ public final class BotLimitConfig {
         return rules;
     }
 
+    /** Re-reads the file now. Returns false if it could not be read. */
+    public static synchronized boolean reload() {
+        if (!Files.isReadable(FILE)) return false;
+        loadedAt = null;
+        return reloadIfChanged();
+    }
+
     public static synchronized void load() {
+        Path old = FILE.resolveSibling("carpetbotlimit.properties");
+        if (!Files.exists(FILE) && Files.exists(old)) {
+            try {
+                Files.copy(old, FILE);
+                LOGGER.info("Copied settings from {} to {}", old.getFileName(), FILE.getFileName());
+            } catch (IOException e) {
+                LOGGER.error("Failed to copy old config {}", old, e);
+            }
+        }
         if (!Files.exists(FILE)) {
             writeDefault();
         }
@@ -53,14 +69,14 @@ public final class BotLimitConfig {
         reloadIfChanged();
     }
 
-    private static void reloadIfChanged() {
+    private static boolean reloadIfChanged() {
         FileTime modified;
         try {
             modified = Files.getLastModifiedTime(FILE);
         } catch (IOException e) {
-            return; // file missing or unreadable: keep current values
+            return false; // file missing or unreadable: keep current values
         }
-        if (modified.equals(loadedAt)) return;
+        if (modified.equals(loadedAt)) return true;
         loadedAt = modified;
 
         Properties props = new Properties();
@@ -68,7 +84,7 @@ public final class BotLimitConfig {
             props.load(reader);
         } catch (IOException e) {
             LOGGER.error("Failed to read {}, keeping max-bots-per-player={}", FILE, maxBotsPerPlayer, e);
-            return;
+            return false;
         }
 
         rules = CommandRules.from(props, message -> LOGGER.warn("{}: {}", FILE.getFileName(), message));
@@ -79,7 +95,7 @@ public final class BotLimitConfig {
             value = Integer.parseInt(raw);
         } catch (NumberFormatException e) {
             LOGGER.error("Invalid {}='{}' in {}, keeping {}", KEY_MAX_BOTS, raw, FILE, maxBotsPerPlayer);
-            return;
+            return false;
         }
         int clamped = Math.clamp(value, 0, BotNames.MAX_BOT_NUMBER);
         if (clamped != value) {
@@ -87,11 +103,12 @@ public final class BotLimitConfig {
         }
         maxBotsPerPlayer = clamped;
         LOGGER.info("Loaded {}: {}={}", FILE.getFileName(), KEY_MAX_BOTS, maxBotsPerPlayer);
+        return true;
     }
 
     private static void writeDefault() {
         String content = """
-                # CarpetBotLimit settings (changes are picked up automatically, no restart needed)
+                # CarpetPlayerGuard settings (changes are picked up automatically, no restart needed)
                 #
                 # How many fake players each non-OP player may spawn, 0-%d.
                 # Bots must be named 1_<player>, 2_<player>, ... up to <this number>_<player>.

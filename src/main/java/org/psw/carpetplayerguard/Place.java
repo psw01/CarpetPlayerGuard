@@ -1,4 +1,4 @@
-package org.tiehu.carpetbotlimit;
+package org.psw.carpetplayerguard;
 
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;

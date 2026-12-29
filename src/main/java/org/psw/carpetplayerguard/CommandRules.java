@@ -1,4 +1,4 @@
-package org.tiehu.carpetbotlimit;
+package org.psw.carpetplayerguard;
 
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -23,7 +23,8 @@ public record CommandRules(
         double radius,
         boolean sameWorld,
         int cooldownSeconds,
-        Suggestions suggestions) {
+        Suggestions suggestions,
+        Set<String> aliases) {
 
     public enum Mode { WHITELIST, BLACKLIST, OFF }
 
@@ -64,6 +65,10 @@ public record CommandRules(
             # This is cosmetic. Allowed commands still work when typed by hand.
             # Players must rejoin to see a change here.
             suggestions=allowed
+
+            # Extra names for /player, comma separated (a-z, 0-9, _ and -). Example: bot,p
+            # Changes need a server restart.
+            aliases=
             """;
 
     /**
@@ -90,7 +95,17 @@ public record CommandRules(
                 number(props, "range-radius", 16, warn),
                 flag(props, "range-same-world", true, warn),
                 number(props, "spawn-kill-cooldown-seconds", 3, warn),
-                choice(props, "suggestions", Suggestions.ALLOWED, warn));
+                choice(props, "suggestions", Suggestions.ALLOWED, warn),
+                aliasNames(props, warn));
+    }
+
+    private static Set<String> aliasNames(Properties props, Consumer<String> warn) {
+        Set<String> out = new LinkedHashSet<>();
+        for (String name : list(props, "aliases", "")) {
+            if (name.matches("[a-z0-9_-]+") && !name.equals("player")) out.add(name);
+            else warn.accept("Ignoring alias '" + name + "'");
+        }
+        return Set.copyOf(out);
     }
 
     public boolean isAllowed(String command) {

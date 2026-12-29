@@ -1,4 +1,4 @@
-package org.tiehu.carpetbotlimit;
+package org.psw.carpetplayerguard;
 
 import java.util.concurrent.ThreadLocalRandom;
 

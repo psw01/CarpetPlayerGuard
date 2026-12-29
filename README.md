@@ -1,4 +1,4 @@
-# CarpetBotLimit (PSW edition)
+# CarpetPlayerGuard
 
 A vibe coded leash for Carpet's `/player` command.
 
@@ -7,6 +7,16 @@ A vibe coded leash for Carpet's `/player` command.
 This is for servers you run with friends who **cannot** listen to rules and try to break things for fun. It is **not** a serious permission system and is not meant for production servers.
 
 Reference project: [NTU-Minecraft-Club/carpet-bot-limit](https://github.com/NTU-Minecraft-Club/carpet-bot-limit), originally by tiehu. This edition is built on it.
+
+## Enable `/player` for non-OP players first
+
+Carpet decides who may use `/player` at all. Run this once **as an OP**, or non-OP players will not have the command and this mod has nothing to guard:
+
+```
+/carpet setDefault commandPlayer 0
+```
+
+From the server console, leave out the leading `/`.
 
 ## What non-OP players can do
 
@@ -30,9 +40,9 @@ Operators are not restricted by any of this.
 
 ## Configuration
 
-`config/carpetbotlimit.properties` is created on first start. Edits apply without a restart, except `suggestions`, where players need to rejoin.
+`config/carpetplayerguard.properties` is created on first start. After editing, an OP runs `/carpetplayerguard reload`, which also refreshes tab completion for everyone online. Rule changes are picked up automatically too. `aliases` is the exception and needs a restart.
 
-**Upgrading from 1.x?** Your old file is kept and the new rules use the defaults below, so subcommands such as `shadow`, `drop` and `mount` become blocked. Copy in the keys you want to change.
+**Upgrading from CarpetBotLimit?** Remove the old jar. `carpetbotlimit.properties` is copied to the new name on first start. Missing keys use the defaults below, so subcommands such as `shadow`, `drop` and `mount` become blocked. Copy in the keys you want to change.
 
 ```properties
 max-bots-per-player=3
@@ -71,9 +81,21 @@ spawn-kill-cooldown-seconds=3
 # This is cosmetic. Allowed commands still work when typed by hand.
 # Players must rejoin to see a change here.
 suggestions=allowed
+
+# Extra names for /player, comma separated (a-z, 0-9, _ and -). Example: bot,p
+# Changes need a server restart.
+aliases=
 ```
 
 A section is one part of the command starting at the subcommand. `attack interval 20` is 3 sections. Carpet's `sneak` is already continuous, so it needs only 1.
+
+## Aliases
+
+`aliases=bot,p` makes `/bot` and `/p` behave exactly like `/player`, with the same rules. Only the command name can be aliased, not subcommands.
+
+## Build with GitHub Actions
+
+Open the **Actions** tab, pick **Build**, press **Run workflow**, then download the jar from the run's artifacts.
 
 ## Things your friends will try
 

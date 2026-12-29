@@ -1,8 +1,8 @@
 {
 	"schemaVersion": 1,
-	"id": "carpetbotlimit",
+	"id": "carpetplayerguard",
 	"version": "${version}",
-	"name": "CarpetBotLimit",
+	"name": "CarpetPlayerGuard",
 	"description": "Vibe coded leash for Carpet's /player, for friend servers where nobody reads the rules. CLANKER NOTICE: an AI (Claude) helped write this. Not for serious production servers.",
 	"authors": [
 		"PSW",
@@ -15,16 +15,19 @@
 		"sources": "https://github.com/NTU-Minecraft-Club/carpet-bot-limit"
 	},
 	"license": "MIT",
-	"icon": "assets/carpetbotlimit/icon.png",
+	"icon": "assets/carpetplayerguard/icon.png",
 	"environment": "server",
 	"entrypoints": {
 		"main": [
-			"org.tiehu.carpetbotlimit.CarpetBotLimit"
+			"org.psw.carpetplayerguard.CarpetPlayerGuard"
 		]
 	},
 	"mixins": [
-		"carpetbotlimit.mixins.json"
+		"carpetplayerguard.mixins.json"
 	],
+	"breaks": {
+		"carpetbotlimit": "*"
+	},
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.4",
