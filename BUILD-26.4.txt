@@ -8,7 +8,7 @@ Build:
   ./gradlew build
 
 The remapped Fabric mod jar is written to:
-  build/libs/carpetplayerguard-2.1.0.jar
+  build/libs/carpetplayerguard-2.2.0.jar
 
 Dependencies configured in gradle.properties:
 - Minecraft 26.4

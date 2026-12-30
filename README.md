@@ -83,9 +83,42 @@ suggestions=allowed
 # Extra names for /player, comma separated (a-z, 0-9, _ and -). Example: bot,p
 # Changes need a server restart.
 aliases=
+
+# One fake player per player. The bot is then <prefix><your name>, e.g. Clanker_Steve.
+single-bot-mode=false
+# Put in front of every bot name. Up to 10 of a-z, A-Z, 0-9 and _. Leave empty for none.
+# With single-bot-mode and no prefix the bot is 1_<name>, as it cannot use your own name.
+bot-prefix=
+
+# /player <bot> find: prints where your bot is and makes it glow, for you only.
+find-enabled=true
+find-glow-seconds=15
+
+# Remove a player's bots when they have been disconnected for this long.
+auto-remove-on-disconnect=false
+auto-remove-delay-seconds=300
 ```
 
 A section is one part of the command starting at the subcommand. `attack interval 20` is 3 sections. Carpet's `sneak` is already continuous, so it needs only 1.
+
+## Bot names
+
+| Settings | Player `Steve` gets |
+| --- | --- |
+| defaults | `1_Steve`, `2_Steve`, `3_Steve` |
+| `bot-prefix=Clanker_` | `Clanker_1_Steve`, `Clanker_2_Steve`, ... |
+| `single-bot-mode=true`, `bot-prefix=Clanker_` | `Clanker_Steve` |
+| `single-bot-mode=true`, no prefix | `1_Steve` |
+
+Names are cut to Minecraft's 16 characters, so a long prefix leaves less of your name and players with similar names may share a bot. After changing either setting, bots using the old names can only be removed by an OP.
+
+## Finding a lost bot
+
+`/player <bot> find` prints its coordinates and makes it glow on your screen only. The glow needs the bot to be in your view distance; the coordinates always work.
+
+## Auto remove
+
+With `auto-remove-on-disconnect=true`, your bots are removed once you have been gone for `auto-remove-delay-seconds`. Rejoining cancels it. Pending removals are forgotten when the server restarts.
 
 ## Aliases
 
@@ -103,17 +136,49 @@ Open the **Actions** tab, pick **Build**, press **Run workflow**, then download 
 | `/execute positioned ... run player ...` (if they somehow have `/execute`) | Range is measured from their body |
 | `/carpet:player`, aliases, odd spacing | Same checks: they hook Carpet's own permission methods |
 | Spawn/kill spam to flick a contraption | Cooldown |
+| Log off and leave a farm running | Removed if auto remove is on |
 | `shadow` to leave an AFK copy behind | Not in the default whitelist |
 
 ## Things this does NOT stop
 
-* A bot left running `attack continuous` or `use continuous` keeps going after its owner walks away or logs off.
+* A bot left running `attack continuous` or `use continuous` keeps going after its owner walks away, or logs off with auto remove disabled.
 * A spawn/kill contraption still works, just slowly.
 * `stop`, `move`, `attack` and friends work from any distance unless you add them to `range-commands`.
 * A bot that wandered far away has to be visited before `kill` works (or ask an OP).
 * Players whose names share the first 13 characters share bot names.
 * Command blocks, functions and the console are not restricted.
 * Anything outside `/player`, including other mods' own bot commands.
+
+## No-mod alternative: the Scarpet script
+
+[`scarpet/bot.sc`](scarpet/bot.sc) is for those who do not want to add a mod, or are on a version this mod is not built for. It only needs Carpet. Older versions may need changes; it has only been checked against the Carpet 26.4 docs and source.
+
+1. Copy it to `<world>/scripts/`.
+2. As OP: `/carpet setDefault commandPlayer ops`
+3. `/script load bot`
+4. Players use `/bot 1 spawn`, `/bot 1 find` and so on.
+
+**Use the mod or the script, not both.** They need opposite `commandPlayer` settings: `0` for the mod, `ops` for the script.
+
+Settings are the variables at the top of the file. To disable a command, put `//` in front of its line and run `/script load bot` again. Do not comment out the last entry (`find`); it has no comma, and the line above it does.
+
+```
+//    '<n> look north' -> ['act', 'look north'],
+//    '<n> look south' -> ['act', 'look south'],
+```
+
+| | Mod | Script |
+| --- | --- | --- |
+| Command | the real `/player <bot> ...` | `/bot <number> ...` |
+| Choosing commands | whitelist or blacklist in a config | comment out lines |
+| Commands available | anything Carpet has, if allowed | only the ones written in the file |
+| `spawn at ...` | blocked by the length limit | does not exist |
+| Range check | spawn and kill by default, configurable | kill only (spawn is always where you stand) |
+| Find | coordinates and a real glow | coordinates and a private outline |
+| Max bots, single bot, prefix, auto remove | yes | yes |
+| Aliases | yes | rename the file to rename the command |
+| Operators | not restricted | `/bot` limits them too; they can use `/player` |
+| Install | build a jar | copy one file |
 
 ## Side note: LuckPerms
 

@@ -4,61 +4,65 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Naming rules for the fake players a player owns: {@code <n>_<base>}, where
- * {@code n} is 1-99 and {@code base} is the player's name, cut to 13 characters
- * when the name plus the longest prefix ("99_") would pass Minecraft's 16-character limit.
+ * Naming rules for the fake players a player owns: {@code <prefix><n>_<base>}, or {@code <prefix><base>}
+ * in single-bot mode. {@code base} is the player's name, cut so the result fits Minecraft's 16 characters.
+ * <p>
+ * Single-bot mode with an empty prefix keeps the {@code 1_} number, because a bot cannot use its owner's own name.
  */
-public final class BotNames {
-    /** Minecraft's player-name length limit. */
+public record BotNames(String prefix, boolean single) {
     public static final int MAX_NAME_LENGTH = 16;
-    /** Highest possible bot number; its prefix "99_" is the longest one. */
     public static final int MAX_BOT_NUMBER = 99;
-    /** Room left for the player's name after the longest prefix. */
-    public static final int MAX_BASE_LENGTH = MAX_NAME_LENGTH - (String.valueOf(MAX_BOT_NUMBER).length() + 1);
+    /** Longest prefix accepted, so that some of the player's name always remains. */
+    public static final int MAX_PREFIX_LENGTH = 10;
 
     // No leading zero: "01_Steve" must not count as a second name for bot 1.
-    private static final Pattern BOT_NAME = Pattern.compile("([1-9][0-9]?)_(.+)");
+    private static final Pattern NUMBERED = Pattern.compile("([1-9][0-9]?)_(.+)");
 
-    private BotNames() {
+    private boolean numbered() {
+        return !single || prefix.isEmpty();
     }
 
-    /** The player's name as it appears after the prefix. */
-    public static String baseName(String playerName) {
-        return playerName.length() > MAX_BASE_LENGTH
-                ? playerName.substring(0, MAX_BASE_LENGTH)
-                : playerName;
+    /** The spawn limit that applies, given the configured one. */
+    public int limit(int maxBots) {
+        return single ? Math.min(maxBots, 1) : maxBots;
+    }
+
+    /** The player's name as it appears in the bot's name. */
+    public String baseName(String playerName) {
+        int room = MAX_NAME_LENGTH - prefix.length() - (numbered() ? 3 : 0); // 3 = "99_"
+        return playerName.length() > room ? playerName.substring(0, room) : playerName;
     }
 
     /** The exact name of the player's bot number {@code n}. */
-    public static String botName(String playerName, int n) {
-        return n + "_" + baseName(playerName);
+    public String botName(String playerName, int n) {
+        return prefix + (numbered() ? n + "_" : "") + baseName(playerName);
     }
 
     /**
      * The bot number {@code target} has as one of {@code playerName}'s bots
      * (case-insensitive, like Minecraft's player lookup), or -1 if it is not one.
      */
-    public static int ownedBotNumber(String playerName, String target) {
-        Matcher m = BOT_NAME.matcher(target);
+    public int ownedBotNumber(String playerName, String target) {
+        if (!target.regionMatches(true, 0, prefix, 0, prefix.length())) return -1;
+        String rest = target.substring(prefix.length());
+        if (!numbered()) return rest.equalsIgnoreCase(baseName(playerName)) ? 1 : -1;
+        Matcher m = NUMBERED.matcher(rest);
         if (!m.matches() || !m.group(2).equalsIgnoreCase(baseName(playerName))) return -1;
-        return Integer.parseInt(m.group(1));
+        int n = Integer.parseInt(m.group(1));
+        return single && n != 1 ? -1 : n;
     }
 
     /** Whether {@code target} is exactly a name the player may spawn with the given limit. */
-    public static boolean isSpawnable(String playerName, String target, int maxBots) {
+    public boolean isSpawnable(String playerName, String target, int maxBots) {
         int n = ownedBotNumber(playerName, target);
-        return n >= 1 && n <= maxBots && target.equals(botName(playerName, n));
+        return n >= 1 && n <= limit(maxBots) && target.equals(botName(playerName, n));
     }
 
-    /** Readable list of allowed names for error messages, e.g. "1_Steve, 2_Steve" or "1_Steve ~ 10_Steve". */
-    public static String describeAllowed(String playerName, int maxBots) {
-        if (maxBots <= 0) return "";
-        if (maxBots == 1) return botName(playerName, 1);
-        if (maxBots <= 3) {
-            StringBuilder sb = new StringBuilder(botName(playerName, 1));
-            for (int i = 2; i <= maxBots; i++) sb.append(", ").append(botName(playerName, i));
-            return sb.toString();
-        }
-        return botName(playerName, 1) + " ~ " + botName(playerName, maxBots);
+    /** Readable list of allowed names for error messages. */
+    public String describeAllowed(String playerName, int maxBots) {
+        int max = limit(maxBots);
+        if (max <= 0) return "";
+        if (max == 1) return botName(playerName, 1);
+        return botName(playerName, 1) + " ~ " + botName(playerName, max);
     }
 }

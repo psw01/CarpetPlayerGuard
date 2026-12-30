@@ -102,12 +102,12 @@ public final class GuardConfig {
                 # CarpetPlayerGuard settings (changes are picked up automatically, no restart needed)
                 #
                 # How many fake players each non-OP player may spawn, 0-%d.
-                # Bots must be named 1_<player>, 2_<player>, ... up to <this number>_<player>.
-                # Player names longer than %d characters are cut to %d characters before the prefix is added.
+                # Bots are named 1_<player>, 2_<player>, ... (see bot-prefix and single-bot-mode below).
+                # Long player names are cut so the bot name fits in 16 characters.
                 # 0 means non-OP players cannot spawn fake players at all.
                 %s=%d
 
-                """.formatted(BotNames.MAX_BOT_NUMBER, BotNames.MAX_BASE_LENGTH, BotNames.MAX_BASE_LENGTH,
+                """.formatted(BotNames.MAX_BOT_NUMBER,
                 KEY_MAX_BOTS, DEFAULT_MAX_BOTS) + CommandRules.DEFAULTS;
         try {
             Files.createDirectories(FILE.getParent());

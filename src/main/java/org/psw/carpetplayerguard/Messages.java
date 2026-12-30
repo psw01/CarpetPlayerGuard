@@ -71,6 +71,22 @@ public final class Messages {
                 + ", ... and your own bad decisions.";
     }
 
+    public static String stalking() {
+        return "Stalking other people's bots is frowned upon. Find your own.";
+    }
+
+    public static String noSuchBot(String name) {
+        return "No bot called " + name + " is online. It has either left or never existed, like your excuses.";
+    }
+
+    public static String found(String name, String where) {
+        return "Found " + name + " loitering at " + where + ".";
+    }
+
+    public static String abandoned() {
+        return "Owner abandoned it. So tragic.";
+    }
+
     public static String confused() {
         return "I couldn't work out what you just typed, so the answer is no. Very creative, though.";
     }

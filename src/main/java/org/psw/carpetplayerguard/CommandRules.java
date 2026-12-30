@@ -24,7 +24,12 @@ public record CommandRules(
         boolean sameWorld,
         int cooldownSeconds,
         Suggestions suggestions,
-        Set<String> aliases) {
+        Set<String> aliases,
+        BotNames names,
+        boolean find,
+        int glowSeconds,
+        boolean autoRemove,
+        int autoRemoveSeconds) {
 
     public enum Mode { WHITELIST, BLACKLIST, OFF }
 
@@ -69,6 +74,20 @@ public record CommandRules(
             # Extra names for /player, comma separated (a-z, 0-9, _ and -). Example: bot,p
             # Changes need a server restart.
             aliases=
+
+            # One fake player per player. The bot is then <prefix><your name>, e.g. Clanker_Steve.
+            single-bot-mode=false
+            # Put in front of every bot name. Up to 10 of a-z, A-Z, 0-9 and _. Leave empty for none.
+            # With single-bot-mode and no prefix the bot is 1_<name>, as it cannot use your own name.
+            bot-prefix=
+
+            # /player <bot> find: prints where your bot is and makes it glow, for you only.
+            find-enabled=true
+            find-glow-seconds=15
+
+            # Remove a player's bots when they have been disconnected for this long.
+            auto-remove-on-disconnect=false
+            auto-remove-delay-seconds=300
             """;
 
     /**
@@ -96,7 +115,12 @@ public record CommandRules(
                 flag(props, "range-same-world", true, warn),
                 number(props, "spawn-kill-cooldown-seconds", 3, warn),
                 choice(props, "suggestions", Suggestions.ALLOWED, warn),
-                aliasNames(props, warn));
+                aliasNames(props, warn),
+                new BotNames(prefix(props, warn), flag(props, "single-bot-mode", false, warn)),
+                flag(props, "find-enabled", true, warn),
+                number(props, "find-glow-seconds", 15, warn),
+                flag(props, "auto-remove-on-disconnect", false, warn),
+                number(props, "auto-remove-delay-seconds", 300, warn));
     }
 
     private static Set<String> aliasNames(Properties props, Consumer<String> warn) {
@@ -108,8 +132,17 @@ public record CommandRules(
         return Set.copyOf(out);
     }
 
+    private static String prefix(Properties props, Consumer<String> warn) {
+        String raw = props.getProperty("bot-prefix", "").trim();
+        if (raw.equals("\"\"")) return "";
+        if (raw.matches("[A-Za-z0-9_]{0," + BotNames.MAX_PREFIX_LENGTH + "}")) return raw;
+        warn.accept("Invalid bot-prefix='" + raw + "', using none");
+        return "";
+    }
+
     public boolean isAllowed(String command) {
         String name = command.toLowerCase(Locale.ROOT);
+        if (name.equals("find")) return find; // has its own switch
         return switch (mode) {
             case WHITELIST -> commands.contains(name);
             case BLACKLIST -> !commands.contains(name);

@@ -24,6 +24,7 @@ import org.psw.carpetplayerguard.GuardConfig;
 import org.psw.carpetplayerguard.BotNames;
 import org.psw.carpetplayerguard.CommandRules;
 import org.psw.carpetplayerguard.Cooldowns;
+import org.psw.carpetplayerguard.FindBot;
 import org.psw.carpetplayerguard.Messages;
 import org.psw.carpetplayerguard.Place;
 
@@ -55,10 +56,11 @@ public class PlayerCommandMixin {
         String target = StringArgument.getString(context, "player");
         int maxBots = GuardConfig.maxBotsPerPlayer();
 
-        if (!BotNames.isSpawnable(playerName, target, maxBots)) {
+        BotNames names = GuardConfig.rules().names();
+        if (!names.isSpawnable(playerName, target, maxBots)) {
             carpetplayerguard$deny(context, cir, maxBots <= 0
                     ? Messages.noSpawning()
-                    : Messages.wrongSpawnName(BotNames.describeAllowed(playerName, maxBots)));
+                    : Messages.wrongSpawnName(names.describeAllowed(playerName, maxBots)));
             return;
         }
 
@@ -90,9 +92,10 @@ public class PlayerCommandMixin {
 
         // Any of the player's own bot numbers (1-99) may be controlled, even above the current
         // spawn limit, so bots left over after the limit is lowered can still be killed.
-        if (!target.equalsIgnoreCase(playerName) && BotNames.ownedBotNumber(playerName, target) < 0) {
+        BotNames names = GuardConfig.rules().names();
+        if (!target.equalsIgnoreCase(playerName) && names.ownedBotNumber(playerName, target) < 0) {
             carpetplayerguard$deny(context, cir, Messages.notYourBot(
-                    BotNames.botName(playerName, 1), BotNames.botName(playerName, 2)));
+                    names.botName(playerName, 1), names.botName(playerName, 2)));
             return;
         }
 
@@ -131,9 +134,14 @@ public class PlayerCommandMixin {
                 Vec3 from = sender.position();
                 Vec3 to = place.pos();
                 if (!rules.inRange(sameWorld, to.x - from.x, to.y - from.y, to.z - from.z)) {
-                    carpetplayerguard$deny(context, cir, rules.sameWorld() && !sameWorld
+                    String reason = rules.sameWorld() && !sameWorld
                             ? Messages.wrongWorld()
-                            : Messages.tooFar(rules.radius()));
+                            : Messages.tooFar(rules.radius());
+                    ServerPlayer bot = context.getSource().getServer().getPlayerList().getPlayerByName(target);
+                    if (bot != null && rules.find()) {
+                        reason += " It is at " + FindBot.whereIs(bot) + ". Try /player " + target + " find.";
+                    }
+                    carpetplayerguard$deny(context, cir, reason);
                     return;
                 }
             }

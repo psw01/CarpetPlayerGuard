@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.psw.carpetplayerguard.FindBot;
 import org.psw.carpetplayerguard.GuardConfig;
 import org.psw.carpetplayerguard.SubcommandGate;
 
@@ -31,6 +32,7 @@ public class PlayerCommandTreeMixin {
         if (root == null) return;
         CommandNode<CommandSourceStack> name = root.getChild("player");
         if (name == null) return;
+        name.addChild(Commands.literal("find").executes(FindBot::run).build());
         carpetplayerguard$gate(root, null);
         for (CommandNode<CommandSourceStack> child : name.getChildren()) {
             carpetplayerguard$gate(child, child.getName());
