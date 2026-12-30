@@ -42,6 +42,11 @@ Operators are not restricted by any of this.
 
 `config/carpetplayerguard.properties` is created on first start. After editing, an OP runs `/carpetplayerguard reload`, which also refreshes tab completion for everyone online. Rule changes are picked up automatically too. `aliases` is the exception and needs a restart.
 
+| OP command | Does |
+| --- | --- |
+| `/carpetplayerguard reload` | re-reads the config |
+| `/carpetplayerguard regenerate confirm` | resets the config to defaults, keeping the old file as `carpetplayerguard.properties.bak` |
+
 ```properties
 max-bots-per-player=3
 
@@ -84,7 +89,8 @@ suggestions=allowed
 # Changes need a server restart.
 aliases=
 
-# One fake player per player. The bot is then <prefix><your name>, e.g. Clanker_Steve.
+# One fake player per player, also implied by max-bots-per-player=1.
+# The bot is then <prefix><your name>, e.g. Clanker_Steve.
 single-bot-mode=false
 # Put in front of every bot name. Up to 10 of a-z, A-Z, 0-9 and _. Leave empty for none.
 # With single-bot-mode and no prefix the bot is 1_<name>, as it cannot use your own name.
@@ -97,6 +103,11 @@ find-glow-seconds=15
 # Remove a player's bots when they have been disconnected for this long.
 auto-remove-on-disconnect=false
 auto-remove-delay-seconds=300
+
+# Do not ask Mojang about bot names, which avoids "Could not lookup user whitelist entry" errors.
+# Bots then always get an offline UUID (no real account's skin, even if the name is taken).
+# Only applies to names that follow the bot naming above.
+skip-mojang-lookup=true
 ```
 
 A section is one part of the command starting at the subcommand. `attack interval 20` is 3 sections. Carpet's `sneak` is already continuous, so it needs only 1.
@@ -107,10 +118,20 @@ A section is one part of the command starting at the subcommand. `attack interva
 | --- | --- |
 | defaults | `1_Steve`, `2_Steve`, `3_Steve` |
 | `bot-prefix=Clanker_` | `Clanker_1_Steve`, `Clanker_2_Steve`, ... |
-| `single-bot-mode=true`, `bot-prefix=Clanker_` | `Clanker_Steve` |
-| `single-bot-mode=true`, no prefix | `1_Steve` |
+| `single-bot-mode=true` or `max-bots-per-player=1`, with `bot-prefix=Clanker_` | `Clanker_Steve` |
+| the same, with no prefix | `1_Steve` |
 
 Names are cut to Minecraft's 16 characters, so a long prefix leaves less of your name and players with similar names may share a bot. After changing either setting, bots using the old names can only be removed by an OP.
+
+## Optional: skip the night without sleeping bots
+
+Bots count as players who are not asleep. If you want the night to skip without them, add [Carpet Extra Extras](https://modrinth.com/mod/carpet-extra-extras) and run as OP:
+
+```
+/carpet setDefault carpetBotsSkipNight true
+```
+
+It is a separate mod by another author.
 
 ## Finding a lost bot
 
@@ -153,10 +174,39 @@ Open the **Actions** tab, pick **Build**, press **Run workflow**, then download 
 
 [`scarpet/bot.sc`](scarpet/bot.sc) is for those who do not want to add a mod, or are on a version this mod is not built for. It only needs Carpet. Older versions may need changes; it has only been checked against the Carpet 26.4 docs and source.
 
-1. Copy it to `<world>/scripts/`.
-2. As OP: `/carpet setDefault commandPlayer ops`
-3. `/script load bot`
-4. Players use `/bot 1 spawn`, `/bot 1 find` and so on.
+### Install
+
+1. Install Fabric and Carpet on the server.
+2. Copy `scarpet/bot.sc` to `<world>/scripts/` (create the folder if missing).
+3. As OP, or from the console without the `/`:
+
+```
+/carpet setDefault commandPlayer ops
+/carpet setDefault commandScriptACE ops
+/script load bot
+```
+
+4. Check with a non-OP account that `/bot 1 spawn` works and `/player` does not.
+
+To update or after editing settings, replace the file and run `/script load bot` again. To remove it, run `/script unload bot` and delete the file.
+
+### Usage
+
+The number picks which of your bots you mean. With one bot each, it is always `1`.
+
+| Command | Does |
+| --- | --- |
+| `/bot 1 spawn` | spawns your bot where you stand |
+| `/bot 1 kill` | removes it (you must be near) |
+| `/bot 1 find` | prints its coordinates and outlines it for you |
+| `/bot 1 stop` | stops whatever it is doing |
+| `/bot 1 move forward`, `move backward`, `move` | walks, or stops walking |
+| `/bot 1 look north` (`south`, `east`, `west`) | turns |
+| `/bot 1 jump` | jumps once |
+| `/bot 1 sneak`, `unsneak`, `sprint`, `unsprint` | toggles sneaking or sprinting |
+| `/bot 1 attack continuous` | holds attack |
+| `/bot 1 attack interval 20` | attacks every 20 ticks (1 second) |
+| `/bot 1 use continuous` | holds right click |
 
 **Use the mod or the script, not both.** They need opposite `commandPlayer` settings: `0` for the mod, `ops` for the script.
 

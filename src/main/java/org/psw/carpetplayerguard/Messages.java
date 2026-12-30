@@ -66,9 +66,9 @@ public final class Messages {
         return "That's not your child. You may only summon " + allowed + ".";
     }
 
-    public static String notYourBot(String first, String second) {
-        return "Hands off! That puppet isn't yours. You control yourself, " + first + ", " + second
-                + ", ... and your own bad decisions.";
+    public static String notYourBot(String self, String bots) {
+        return "Hands off! That puppet isn't yours. You control " + self + ", " + bots
+                + " and your own bad decisions.";
     }
 
     public static String stalking() {

@@ -7,6 +7,7 @@
 		"EntityFlagsAccessor",
 		"PlayerCommandMixin",
 		"PlayerCommandTreeMixin",
+		"ProfileLookupMixin",
 		"SuggestionFilterMixin"
 	],
 	"injectors": {

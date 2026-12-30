@@ -5,7 +5,7 @@
 
 // ---- settings ----
 global_max_bots = 3;          // fake players per player
-global_single_bot = false;    // true = only one bot each, named <prefix><your name>
+global_single_bot = false;    // true = one bot each, named <prefix><your name>. Also implied by max 1.
 global_prefix = '';           // e.g. 'Clanker_' (up to 10 letters, digits, _). '' = none
 global_range = 16;            // blocks, for kill. 0 = no limit
 global_cooldown = 60;         // ticks between spawn/kill of the same bot (20 ticks = 1 second)
@@ -49,14 +49,15 @@ __config() -> {
 };
 
 // ---- names ----
-numbered() -> !global_single_bot || global_prefix == '';
+single() -> global_single_bot || global_max_bots == 1;
+numbered() -> !single() || global_prefix == '';
 
 bot_name(owner, n) -> (
   room = 16 - length(global_prefix) - if(numbered(), 3, 0);
   global_prefix + if(numbered(), n + '_', '') + slice(owner, 0, min(length(owner), room))
 );
 
-limit() -> if(global_single_bot, min(global_max_bots, 1), global_max_bots);
+limit() -> if(single(), min(global_max_bots, 1), global_max_bots);
 
 // ---- commands ----
 // Scheduled calls run with commandScriptACE permission; direct command calls do not.
@@ -69,7 +70,7 @@ where(e) -> (
 );
 
 perform(me, n, action) -> (
-  if (global_single_bot && n != 1,
+  if (single() && n != 1,
     print(me, 'One bot each. Yours is number 1. Greedy.');
     return()
   );

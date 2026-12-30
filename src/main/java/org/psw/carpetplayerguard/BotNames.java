@@ -52,6 +52,13 @@ public record BotNames(String prefix, boolean single) {
         return single && n != 1 ? -1 : n;
     }
 
+    /** Whether {@code name} has the shape of anybody's bot. */
+    public boolean isBotName(String name) {
+        if (!name.regionMatches(true, 0, prefix, 0, prefix.length())) return false;
+        String rest = name.substring(prefix.length());
+        return numbered() ? NUMBERED.matcher(rest).matches() : !rest.isEmpty();
+    }
+
     /** Whether {@code target} is exactly a name the player may spawn with the given limit. */
     public boolean isSpawnable(String playerName, String target, int maxBots) {
         int n = ownedBotNumber(playerName, target);

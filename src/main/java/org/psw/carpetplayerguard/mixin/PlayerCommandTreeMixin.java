@@ -54,15 +54,36 @@ public class PlayerCommandTreeMixin {
                         source.sendFailure(Component.literal("The config has a problem. Check the server log."));
                         return 0;
                     }
-                    // Resend command trees so suggestion changes show without rejoining.
-                    MinecraftServer server = source.getServer();
-                    for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                        server.getCommands().sendCommands(player);
-                    }
+                    carpetplayerguard$resendCommands(source.getServer());
                     source.sendSuccess(() -> Component.literal(
                             "Rules reloaded. The leash has been adjusted. (Check the log for complaints.)"), true);
                     return 1;
-                })));
+                }))
+                .then(Commands.literal("regenerate")
+                        .executes(context -> {
+                            context.getSource().sendFailure(Component.literal(
+                                    "This wipes your settings (a .bak is kept). Run /carpetplayerguard regenerate confirm."));
+                            return 0;
+                        })
+                        .then(Commands.literal("confirm").executes(context -> {
+                            CommandSourceStack source = context.getSource();
+                            if (!GuardConfig.regenerate()) {
+                                source.sendFailure(Component.literal("Could not regenerate the config. Check the server log."));
+                                return 0;
+                            }
+                            carpetplayerguard$resendCommands(source.getServer());
+                            source.sendSuccess(() -> Component.literal(
+                                    "Factory settings restored. Your old ones are in the .bak file."), true);
+                            return 1;
+                        }))));
+    }
+
+    /** Resends command trees so suggestion changes show without rejoining. */
+    @Unique
+    private static void carpetplayerguard$resendCommands(MinecraftServer server) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            server.getCommands().sendCommands(player);
+        }
     }
 
     @SuppressWarnings("unchecked")

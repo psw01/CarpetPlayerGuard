@@ -9,6 +9,7 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.FileTime;
 import java.util.Properties;
 
@@ -50,6 +51,20 @@ public final class GuardConfig {
         if (!Files.isReadable(FILE)) return false;
         loadedAt = null;
         return reloadIfChanged();
+    }
+
+    /** Replaces the file with the defaults, keeping the old one as .bak. */
+    public static synchronized boolean regenerate() {
+        try {
+            if (Files.exists(FILE)) {
+                Files.copy(FILE, FILE.resolveSibling(FILE.getFileName() + ".bak"),
+                        StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException e) {
+            LOGGER.error("Could not back up {}, leaving it alone", FILE, e);
+            return false;
+        }
+        return writeDefault() && reload();
     }
 
     public static synchronized void load() {
@@ -97,7 +112,7 @@ public final class GuardConfig {
         return true;
     }
 
-    private static void writeDefault() {
+    private static boolean writeDefault() {
         String content = """
                 # CarpetPlayerGuard settings (changes are picked up automatically, no restart needed)
                 #
@@ -114,6 +129,8 @@ public final class GuardConfig {
             Files.writeString(FILE, content, StandardCharsets.UTF_8);
         } catch (IOException e) {
             LOGGER.error("Failed to write default config {}", FILE, e);
+            return false;
         }
+        return true;
     }
 }

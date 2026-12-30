@@ -95,7 +95,7 @@ public class PlayerCommandMixin {
         BotNames names = GuardConfig.rules().names();
         if (!target.equalsIgnoreCase(playerName) && names.ownedBotNumber(playerName, target) < 0) {
             carpetplayerguard$deny(context, cir, Messages.notYourBot(
-                    names.botName(playerName, 1), names.botName(playerName, 2)));
+                    playerName, names.describeAllowed(playerName, Math.max(1, GuardConfig.maxBotsPerPlayer()))));
             return;
         }
 
