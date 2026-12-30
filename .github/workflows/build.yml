@@ -1,10 +1,19 @@
-name: Build
+name: Build and release
 
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: Publish a GitHub release
+        type: boolean
+        default: true
+      prerelease:
+        description: Mark it as a pre-release
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -22,3 +31,20 @@ jobs:
           name: CarpetPlayerGuard
           path: build/libs/*.jar
           if-no-files-found: error
+      - name: Publish release
+        if: ${{ inputs.release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          version=$(sed -n 's/^mod_version *= *//p' gradle.properties | tr -d '\r ')
+          if [ -z "$version" ]; then
+            echo "::error::mod_version not found in gradle.properties"
+            exit 1
+          fi
+          mapfile -t jars < <(find build/libs -name '*.jar' ! -name '*-sources.jar')
+          gh release create "v$version" "${jars[@]}" scarpet/bot.sc \
+            --target "$GITHUB_SHA" \
+            --title "CarpetPlayerGuard v$version" \
+            --generate-notes \
+            --prerelease="$PRERELEASE"
