@@ -117,7 +117,7 @@ public final class GuardConfig {
                 # CarpetPlayerGuard settings (changes are picked up automatically, no restart needed)
                 #
                 # How many fake players each non-OP player may spawn, 0-%d.
-                # Bots are named 1_<player>, 2_<player>, ... (see bot-prefix and single-bot-mode below).
+                # Bots are named 1_<player>, 2_<player>, ... (see bot-prefix below).
                 # Long player names are cut so the bot name fits in 16 characters.
                 # 0 means non-OP players cannot spawn fake players at all.
                 %s=%d
