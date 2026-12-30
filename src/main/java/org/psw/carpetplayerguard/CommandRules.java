@@ -76,11 +76,9 @@ public record CommandRules(
             # Changes need a server restart.
             aliases=
 
-            # One fake player per player, also implied by max-bots-per-player=1.
-            # The bot is then <prefix><your name>, e.g. Clanker_Steve.
-            single-bot-mode=false
             # Put in front of every bot name. Up to 10 of a-z, A-Z, 0-9 and _. Leave empty for none.
-            # With single-bot-mode and no prefix the bot is 1_<name>, as it cannot use your own name.
+            # With max-bots-per-player=1 the number is dropped: <prefix><your name>, e.g. Clanker_Steve.
+            # Without a prefix it stays 1_<name>, as a bot cannot use your own name.
             bot-prefix=
 
             # /player <bot> find: prints where your bot is and makes it glow, for you only.
@@ -102,6 +100,9 @@ public record CommandRules(
      * except {@code command-mode}, which falls back to whitelist so a typo never unlocks everything.
      */
     public static CommandRules from(Properties props, Consumer<String> warn) {
+        if (props.containsKey("single-bot-mode")) {
+            warn.accept("single-bot-mode was removed. Use max-bots-per-player=1 instead");
+        }
         Map<String, Integer> limits = new HashMap<>();
         for (String name : new String[]{"spawn:1", "move:2", "look:2", "turn:2", "jump:3", "attack:3", "use:3", "hotbar:2", "drop:2", "dropstack:2"}) {
             String[] parts = name.split(":");
@@ -123,9 +124,8 @@ public record CommandRules(
                 number(props, "spawn-kill-cooldown-seconds", 3, warn),
                 choice(props, "suggestions", Suggestions.ALLOWED, warn),
                 aliasNames(props, warn),
-                // A limit of one bot needs no numbers either.
-                new BotNames(prefix(props, warn), flag(props, "single-bot-mode", false, warn)
-                        || props.getProperty("max-bots-per-player", "").trim().equals("1")),
+                // A limit of one bot needs no numbers.
+                new BotNames(prefix(props, warn), props.getProperty("max-bots-per-player", "").trim().equals("1")),
                 flag(props, "find-enabled", true, warn),
                 number(props, "find-glow-seconds", 15, warn),
                 flag(props, "auto-remove-on-disconnect", false, warn),

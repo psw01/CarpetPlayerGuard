@@ -89,11 +89,9 @@ suggestions=allowed
 # Changes need a server restart.
 aliases=
 
-# One fake player per player, also implied by max-bots-per-player=1.
-# The bot is then <prefix><your name>, e.g. Clanker_Steve.
-single-bot-mode=false
 # Put in front of every bot name. Up to 10 of a-z, A-Z, 0-9 and _. Leave empty for none.
-# With single-bot-mode and no prefix the bot is 1_<name>, as it cannot use your own name.
+# With max-bots-per-player=1 the number is dropped: <prefix><your name>, e.g. Clanker_Steve.
+# Without a prefix it stays 1_<name>, as a bot cannot use your own name.
 bot-prefix=
 
 # /player <bot> find: prints where your bot is and makes it glow, for you only.
@@ -118,8 +116,8 @@ A section is one part of the command starting at the subcommand. `attack interva
 | --- | --- |
 | defaults | `1_Steve`, `2_Steve`, `3_Steve` |
 | `bot-prefix=Clanker_` | `Clanker_1_Steve`, `Clanker_2_Steve`, ... |
-| `single-bot-mode=true` or `max-bots-per-player=1`, with `bot-prefix=Clanker_` | `Clanker_Steve` |
-| the same, with no prefix | `1_Steve` |
+| `max-bots-per-player=1`, `bot-prefix=Clanker_` | `Clanker_Steve` |
+| `max-bots-per-player=1`, no prefix | `1_Steve` |
 
 Names are cut to Minecraft's 16 characters, so a long prefix leaves less of your name and players with similar names may share a bot. After changing either setting, bots using the old names can only be removed by an OP.
 
@@ -210,7 +208,7 @@ The number picks which of your bots you mean. With one bot each, it is always `1
 
 **Use the mod or the script, not both.** They need opposite `commandPlayer` settings: `0` for the mod, `ops` for the script.
 
-Settings are the variables at the top of the file. To disable a command, put `//` in front of its line and run `/script load bot` again. Do not comment out the last entry (`find`); it has no comma, and the line above it does.
+Settings are the variables at the top of the file, named after the mod's config keys (`bot-prefix` is `global_bot_prefix`). To disable a command, put `//` in front of its line and run `/script load bot` again. Do not comment out the last entry (`find`); it has no comma, and the line above it does.
 
 ```
 //    '<n> look north' -> ['act', 'look north'],
@@ -225,7 +223,7 @@ Settings are the variables at the top of the file. To disable a command, put `//
 | `spawn at ...` | blocked by the length limit | does not exist |
 | Range check | spawn and kill by default, configurable | kill only (spawn is always where you stand) |
 | Find | coordinates and a real glow | coordinates and a private outline |
-| Max bots, single bot, prefix, auto remove | yes | yes |
+| Max bots, prefix, auto remove | yes | yes |
 | Aliases | yes | rename the file to rename the command |
 | Operators | not restricted | `/bot` limits them too; they can use `/player` |
 | Install | build a jar | copy one file |

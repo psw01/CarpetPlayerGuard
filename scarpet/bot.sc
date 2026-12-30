@@ -4,14 +4,17 @@
 //         /carpet setDefault commandScriptACE ops  (the default)
 
 // ---- settings ----
-global_max_bots = 3;          // fake players per player
-global_single_bot = false;    // true = one bot each, named <prefix><your name>. Also implied by max 1.
-global_prefix = '';           // e.g. 'Clanker_' (up to 10 letters, digits, _). '' = none
-global_range = 16;            // blocks, for kill. 0 = no limit
-global_cooldown = 60;         // ticks between spawn/kill of the same bot (20 ticks = 1 second)
-global_glow_seconds = 15;     // highlight length for find
-global_auto_remove = false;   // remove bots after their owner disconnects
-global_remove_after = 300;    // seconds
+// Same names as the mod's config keys, with _ for - and the global_ that Scarpet
+// requires on variables shared between functions.
+global_max_bots_per_player = 3;         // 1 = names without numbers, if a prefix is set
+global_bot_prefix = '';                 // e.g. 'Clanker_' (up to 10 letters, digits, _). '' = none
+global_range_radius = 16;               // blocks, for kill. 0 = no distance limit
+global_range_same_world = true;         // kill only in the bot's dimension
+global_spawn_kill_cooldown_seconds = 3; // per bot. 0 = off
+global_find_enabled = true;
+global_find_glow_seconds = 15;          // how long find outlines the bot
+global_auto_remove_on_disconnect = false;
+global_auto_remove_delay_seconds = 300;
 
 global_last = {};
 global_due = {};
@@ -49,15 +52,13 @@ __config() -> {
 };
 
 // ---- names ----
-single() -> global_single_bot || global_max_bots == 1;
-numbered() -> !single() || global_prefix == '';
+single() -> global_max_bots_per_player == 1;
+numbered() -> !single() || global_bot_prefix == '';
 
 bot_name(owner, n) -> (
-  room = 16 - length(global_prefix) - if(numbered(), 3, 0);
-  global_prefix + if(numbered(), n + '_', '') + slice(owner, 0, min(length(owner), room))
+  room = 16 - length(global_bot_prefix) - if(numbered(), 3, 0);
+  global_bot_prefix + if(numbered(), n + '_', '') + slice(owner, 0, min(length(owner), room))
 );
-
-limit() -> if(single(), min(global_max_bots, 1), global_max_bots);
 
 // ---- commands ----
 // Scheduled calls run with commandScriptACE permission; direct command calls do not.
@@ -83,30 +84,36 @@ perform(me, n, action) -> (
   );
 
   if (action == 'find',
+    if (!global_find_enabled,
+      print(me, 'Find is switched off. Use your eyes.');
+      return()
+    );
     if (!bot,
       print(me, 'No bot called ' + name + ' is online.');
       return()
     );
     print(me, 'Found ' + name + ' loitering at ' + where(bot) + '.');
-    highlight(me, name, global_glow_seconds * 20);
+    highlight(me, name, global_find_glow_seconds * 20);
     return()
   );
 
-  if (action == 'spawn' && n > limit(),
-    print(me, 'You only get ' + limit() + ' bot(s). This is not an army.');
+  if (action == 'spawn' && n > global_max_bots_per_player,
+    print(me, 'You only get ' + global_max_bots_per_player + ' bot(s). This is not an army.');
     return()
   );
 
-  if (action == 'kill' && bot && global_range > 0,
+  if (action == 'kill' && bot,
     diff = pos(bot) - pos(me);
-    if (bot ~ 'dimension' != me ~ 'dimension' || sqrt(reduce(diff, _a + _ * _, 0)) > global_range,
+    other_world = bot ~ 'dimension' != me ~ 'dimension';
+    too_far = global_range_radius > 0 && sqrt(reduce(diff, _a + _ * _, 0)) > global_range_radius;
+    if ((global_range_same_world && other_world) || too_far,
       print(me, 'Your arms are not that long. It is at ' + where(bot) + '.');
       return()
     )
   );
 
   if (action == 'spawn' || action == 'kill',
-    if (has(global_last, name) && tick_time() - global_last:name < global_cooldown,
+    if (has(global_last, name) && tick_time() - global_last:name < global_spawn_kill_cooldown_seconds * 20,
       print(me, 'Your bot is not a light switch. Wait a moment.');
       return()
     );
@@ -131,8 +138,8 @@ highlight(me, name, ticks_left) -> (
 
 // ---- auto remove ----
 __on_player_disconnects(player, reason) -> (
-  if (global_auto_remove && player ~ 'player_type' != 'fake',
-    global_due:(player ~ 'command_name') = tick_time() + global_remove_after * 20
+  if (global_auto_remove_on_disconnect && player ~ 'player_type' != 'fake',
+    global_due:(player ~ 'command_name') = tick_time() + global_auto_remove_delay_seconds * 20
   )
 );
 
